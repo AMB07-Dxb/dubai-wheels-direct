@@ -276,14 +276,16 @@ const AdminPage = () => {
   };
 
   const uploadFile = async (file: File): Promise<string> => {
-    const ext = file.name.split(".").pop() || "jpg";
-    const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const { error } = await supabase.storage.from("car-images").upload(path, file, {
-      contentType: file.type, upsert: false,
-    });
+    if (!creds) throw new Error("Please log in as an admin");
+    const body = new FormData();
+    body.set("username", creds.username);
+    body.set("password", creds.password);
+    body.set("action", "upload_image");
+    body.set("file", file);
+    const { data, error } = await supabase.functions.invoke("admin-cars", { body });
     if (error) throw error;
-    const { data } = supabase.storage.from("car-images").getPublicUrl(path);
-    return data.publicUrl;
+    if (data?.error || typeof data?.url !== "string") throw new Error(data?.error || "Image upload failed");
+    return data.url;
   };
 
   const onMainImage = async (e: React.ChangeEvent<HTMLInputElement>) => {

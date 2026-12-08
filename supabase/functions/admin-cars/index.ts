@@ -13,7 +13,11 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const body = await req.json().catch(() => ({}));
+    const multipart = req.headers.get("content-type")?.includes("multipart/form-data")
+      ? await req.formData() : null;
+    const body = multipart
+      ? { username: multipart.get("username"), password: multipart.get("password"), action: multipart.get("action") }
+      : await req.json().catch(() => ({}));
     const { username, password, action, car, id, slide, prompt } = body as {
       username?: string;
       password?: string;
@@ -38,9 +42,26 @@ Deno.serve(async (req) => {
     }
 
     const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
+
+    if (action === "upload_image") {
+      const file = multipart?.get("file");
+      if (!(file instanceof File) || !file.type.startsWith("image/") || file.size === 0) {
+        return new Response(JSON.stringify({ error: "Please select an image" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const extension = file.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").slice(0, 10) || "jpg";
+      const path = `${crypto.randomUUID()}.${extension}`;
+      const { error } = await supabase.storage.from("car-images").upload(path, file, { contentType: file.type, upsert: false });
+      if (error) throw error;
+      const { data } = supabase.storage.from("car-images").getPublicUrl(path);
+      return new Response(JSON.stringify({ ok: true, url: data.publicUrl }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     if (action === "create" && car) {
       const { data, error } = await supabase.from("cars").insert(car as any).select().single();

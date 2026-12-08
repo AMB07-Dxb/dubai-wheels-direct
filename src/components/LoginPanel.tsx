@@ -27,11 +27,6 @@ interface LoginPanelProps {
   onClose: () => void;
 }
 
-const hashPassword = async (pw: string) => {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pw));
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-};
-
 const LoginPanel = ({ isOpen, onClose }: LoginPanelProps) => {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
@@ -78,16 +73,15 @@ const LoginPanel = ({ isOpen, onClose }: LoginPanelProps) => {
       }
       setSubmitting(true);
       try {
-        const password_hash = await hashPassword(password);
-        const { error } = await supabase.from("customers").insert({
+        const { data, error } = await supabase.functions.invoke("customer-signup", { body: {
           name: name.trim(),
           email: email.trim().toLowerCase(),
           phone: phone.trim() || null,
           country_code: countryCode,
-          password_hash,
-        });
-        if (error) {
-          toast.error(error.message.includes("duplicate") ? "An account with this email already exists" : error.message);
+          password,
+        } });
+        if (error || data?.error) {
+          toast.error(data?.error || "Unable to create account. Please check your details.");
           return;
         }
         toast.success("Account created!");
