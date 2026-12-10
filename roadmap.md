@@ -9,5 +9,7 @@
 - [x] Assess feasibility, service costs, and security prerequisites without changing the website.
 - [x] Obtain pilot approval and the owner's confirmation of written provider permission.
 - [x] Exclude OTP implementation for now, as requested.
-- [ ] Validate read-only extraction (waiting on the ERP login address, browser-service choice, and secure credential setup).
+- [x] Confirm the supplied ERP sign-in page is reachable and contains email/password fields (no login attempted).
+- [x] Limit the pilot to free testing, with no paid subscription or continuous synchronisation.
+- [ ] Validate read-only extraction (blocked: Browserbase connection was declined; no browser-service or ERP credentials configured).
 - [ ] Agree verified customer access before releasing real financial records (outside the limited pilot; OTP is deferred).
